@@ -27,7 +27,15 @@ echo "== Tk: $("$PY" -c 'import tkinter;print(tkinter.TkVersion)')"
 # shellcheck disable=SC1091
 source .venv-mac/bin/activate
 python -m pip install --upgrade pip >/dev/null
-pip install "pyinstaller==6.18.0" "requests>=2.32.3,<3" "pycryptodome>=3.20"
+pip install "pyinstaller==6.18.0" "requests>=2.32.3,<3"
+# PyCryptodome 强制用 universal2 wheel：x64 构建机上 pip 默认会挑 x86_64-only 的 wheel，
+# 那样 universal2 合并会失败（或产物只剩 x86_64）。
+WHEELS="$(mktemp -d)"
+pip download "pycryptodome>=3.20" --only-binary=:all: --no-deps \
+  --platform macosx_10_9_universal2 --python-version 3.13 --implementation cp --abi abi3 \
+  -d "$WHEELS"
+pip install "$WHEELS"/pycryptodome-*universal2*.whl
+python -c "import Crypto, sys; print('pycryptodome', Crypto.__version__)"
 
 rm -rf build-mac dist-mac
 python -m PyInstaller qmyz-macos.spec --noconfirm --distpath dist-mac --workpath build-mac

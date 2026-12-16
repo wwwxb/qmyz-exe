@@ -4,13 +4,12 @@
 
 | 附件 | 适用机器 |
 |---|---|
-| `QMYZ-macOS-arm64.zip` | Apple Silicon（M1 / M2 / M3 / M4） |
-| `QMYZ-macOS-x64.zip` | Intel 处理器 Mac |
+| `QMYZ-macOS-universal2.zip` | 通用二进制：Apple Silicon（M1–M4）与 Intel Mac 均可 |
 | `*.sha256` | 校验和（`shasum -a 256 -c 文件名`） |
 
 ## 使用方法
 
-1. 根据机型下载对应 zip，解压得到 `QMYZ.app`；
+1. 下载 `QMYZ-macOS-universal2.zip`，解压得到 `QMYZ.app`；
 2. 把 `QMYZ.app` 拖进「应用程序」文件夹；
 3. **首次打开**：包未经过 Apple 公证，系统会拦截。
    - macOS 15 及以上：打开「系统设置 → 隐私与安全性」，在底部点「仍要打开」；

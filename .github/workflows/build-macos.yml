@@ -16,15 +16,9 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15        # Apple Silicon (arm64)
-            arch: arm64
-          - runner: macos-15-intel  # Intel (x86_64)
-            arch: x64
-    runs-on: ${{ matrix.runner }}
+    # 通用二进制：在 Intel runner 上构建 universal2（arm64 + x86_64），
+    # 不依赖公共 arm64 runner（macos-15 排队容量紧张，容易被取消）。
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -36,7 +30,7 @@ jobs:
           "$PY" --version
           "$PY" -c "import tkinter; print('Tk', tkinter.TkVersion)"
 
-      - name: Build .app
+      - name: Build .app (universal2)
         env:
           PYTHON: /Library/Frameworks/Python.framework/Versions/3.13/bin/python3
         run: bash build_mac.sh
@@ -62,6 +56,7 @@ jobs:
 
       - name: Inspect bundle
         run: |
+          lipo -archs dist-mac/QMYZ.app/Contents/MacOS/QMYZ
           file dist-mac/QMYZ.app/Contents/MacOS/QMYZ
           codesign --verify --deep --strict --verbose=2 dist-mac/QMYZ.app || true
           ls -la dist-mac/QMYZ.app/Contents/MacOS | head -20
@@ -69,7 +64,7 @@ jobs:
       - name: Zip .app
         run: |
           cd dist-mac
-          NAME="QMYZ-macOS-${{ matrix.arch }}"
+          NAME="QMYZ-macOS-universal2"
           ditto -c -k --sequesterRsrc --keepParent QMYZ.app "$NAME.zip"
           shasum -a 256 "$NAME.zip" > "$NAME.zip.sha256"
           ls -la "$NAME.zip" "$NAME.zip.sha256"
@@ -78,10 +73,10 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QMYZ-macOS-${{ matrix.arch }}
+          name: QMYZ-macOS-universal2
           path: |
-            dist-mac/QMYZ-macOS-${{ matrix.arch }}.zip
-            dist-mac/QMYZ-macOS-${{ matrix.arch }}.zip.sha256
+            dist-mac/QMYZ-macOS-universal2.zip
+            dist-mac/QMYZ-macOS-universal2.zip.sha256
 
   release:
     needs: build

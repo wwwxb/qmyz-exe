@@ -9,7 +9,7 @@
 | 特性 | 说明 |
 |---|---|
 | 解压即用 | 目标电脑**不需要安装 Python**：Windows 双击 `QMYZ.exe`；macOS 打开 `QMYZ.app` |
-| 双平台 | Windows 便携版 + macOS `.app`（Apple Silicon / Intel 两个构建），同一套界面与题库 |
+| 双平台 | Windows 便携版 + macOS `.app`（universal2 通用二进制，Apple Silicon / Intel 均可运行），同一套界面与题库 |
 | 图形界面 | tkinter：粘贴登录 URL、下拉选课程、设答题量/准确度、实时日志、随时停止 |
 | 内置题库 | 15 门课、约 1.2 万道题，随包分发 |
 | 可换题库 | 把新的 `<课程ID>.csv` 放到 `QMYZ.exe` 同级的 `qmyz\` 目录即可覆盖内置题库，无需重新打包 |
@@ -23,8 +23,7 @@ macOS 版由 GitHub Actions 自动构建，在 Releases 的 **`macos-build`**（
 
 | 附件 | 适用机器 |
 |---|---|
-| `QMYZ-macOS-arm64.zip` | Apple Silicon（M1 / M2 / M3 / M4） |
-| `QMYZ-macOS-x64.zip` | Intel 处理器 Mac |
+| `QMYZ-macOS-universal2.zip` | 通用二进制：Apple Silicon（M1–M4）与 Intel Mac 均可 |
 
 下载解压得到 `QMYZ.app`，拖进「应用程序」即可。**首次打开**因未经过 Apple 公证会被系统拦截：macOS 15 及以上到「系统设置 → 隐私与安全性」底部点「仍要打开」；或者终端执行 `xattr -dr com.apple.quarantine /Applications/QMYZ.app` 后再双击。详见 [docs/macos-release-notes.md](docs/macos-release-notes.md)。
 
@@ -76,7 +75,7 @@ bash build_mac.sh
 
 脚本会自动创建 `.venv-mac` 并安装 PyInstaller / requests / pycryptodome；`PYTHON=/path/to/python3` 可指定解释器，`PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple` 可换源。
 
-推送到 `main` 后 GitHub Actions 会自动在 `macos-15`（arm64）和 `macos-15-intel`（x64）上构建，并把 `QMYZ-macOS-arm64.zip` / `QMYZ-macOS-x64.zip` 发布到 Release `macos-build`。
+推送到 `main` 后 GitHub Actions 会在 `macos-15-intel` 上构建 universal2 通用二进制（arm64 + x86_64，不依赖排队的 arm64 runner），并把 `QMYZ-macOS-universal2.zip` 发布到 Release `macos-build`。
 
 ### 自检输出示例
 

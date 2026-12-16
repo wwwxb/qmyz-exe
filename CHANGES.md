@@ -29,7 +29,7 @@
 ### 新增
 - `qmyz-macos.spec`：PyInstaller 打包 macOS `.app`（BUNDLE + Info.plist，ad-hoc 签名）
 - `build_mac.sh`：macOS 本机构建脚本（python.org 带 Tk 的 Python 3.13 + PyInstaller 6.18.0）
-- `.github/workflows/build-macos.yml`：GitHub Actions 在 `macos-15`（arm64）与 `macos-15-intel`（x64）上自动构建，并把 `QMYZ-macOS-arm64.zip` / `QMYZ-macOS-x64.zip` 发布到 Release `macos-build`
+- `.github/workflows/build-macos.yml`：GitHub Actions 在 `macos-15-intel` 上构建 universal2 通用二进制（`target_arch='universal2'`，PyCryptodome 用 universal2 wheel），并把 `QMYZ-macOS-universal2.zip` 发布到 Release `macos-build`
 - `docs/macos-release-notes.md`：macOS 版使用说明与首次打开放行步骤
 
 ### 修改

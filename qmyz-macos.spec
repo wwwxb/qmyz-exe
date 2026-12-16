@@ -42,7 +42,7 @@ exe = EXE(
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
-    target_arch=None,          # 由构建机决定：arm64 runner -> arm64，x64 runner -> x86_64
+    target_arch='universal2',  # 通用二进制：同时包含 arm64 与 x86_64，Apple Silicon / Intel 均可运行
     codesign_identity=None,    # 未提供证书时 PyInstaller 做 ad-hoc 签名
     entitlements_file=None,
 )
