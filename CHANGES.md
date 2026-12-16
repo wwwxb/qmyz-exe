@@ -23,3 +23,20 @@
 ### 分发说明
 - 仓库只包含源码；二进制（`QMYZ.exe` 与 `_internal`）以 Release 附件形式提供，构建脚本可完整复现。
 - 按 GPL-3.0，分发二进制时必须同时提供对应完整源码。
+
+## macOS 支持（2026-12-16）
+
+### 新增
+- `qmyz-macos.spec`：PyInstaller 打包 macOS `.app`（BUNDLE + Info.plist，ad-hoc 签名）
+- `build_mac.sh`：macOS 本机构建脚本（python.org 带 Tk 的 Python 3.13 + PyInstaller 6.18.0）
+- `.github/workflows/build-macos.yml`：GitHub Actions 在 `macos-15`（arm64）与 `macos-15-intel`（x64）上自动构建，并把 `QMYZ-macOS-arm64.zip` / `QMYZ-macOS-x64.zip` 发布到 Release `macos-build`
+- `docs/macos-release-notes.md`：macOS 版使用说明与首次打开放行步骤
+
+### 修改
+- `app/gui.py`
+  - 打开题库目录按钮改为跨平台：Windows `os.startfile`，macOS `open`，其他 `xdg-open`
+  - macOS 下题库目录优先 `~/Library/Application Support/QMYZ/qmyz`，首次启动从内置题库复制过去（不在 `.app` 包内写文件，避免破坏签名）
+  - `main()` 启动时调用 `seed_mac_banks()`；Windows 行为不变
+
+### 未改动
+- `app/fight.py`、`app/qm_cli.py`、`app/qm_auto.py`、`app/qm_utils/*`、`app/qmyz/*.csv` 与上游完全一致。

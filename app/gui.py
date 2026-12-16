@@ -16,6 +16,8 @@ import io
 import os
 import queue
 import random
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -54,9 +56,35 @@ def base_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def mac_user_dir():
+    """macOS 用户可编辑题库目录：改这里不会破坏 .app 包（也不影响签名）。"""
+    return os.path.join(os.path.expanduser("~"), "Library",
+                        "Application Support", "QMYZ", "qmyz")
+
+
+def seed_mac_banks():
+    """macOS 首次启动时把内置题库复制到用户目录，之后把新 csv 放进去即可覆盖。"""
+    if sys.platform != "darwin":
+        return
+    target = mac_user_dir()
+    if os.path.isdir(target) and any(n.endswith(".csv") for n in os.listdir(target)):
+        return
+    for d in bank_dirs():
+        if os.path.abspath(d) == os.path.abspath(target):
+            continue
+        if os.path.isdir(d) and any(n.endswith(".csv") for n in os.listdir(d)):
+            try:
+                shutil.copytree(d, target, dirs_exist_ok=True)
+            except Exception:
+                pass
+            return
+
+
 def bank_dirs():
     """题库候选目录，优先级：用户可编辑目录 > 打包内置目录。"""
     cands = []
+    if sys.platform == "darwin":
+        cands.append(mac_user_dir())                       # macOS：用户在 Application Support 里的副本
     b = base_dir()
     cands.append(os.path.join(b, "qmyz"))                  # 便携版：用户可自行替换题库
     cands.append(os.path.join(b, "_internal", "qmyz"))     # onedir 内置数据
@@ -237,7 +265,15 @@ class App:
         if not d:
             messagebox.showwarning("提示", "没有找到题库目录")
             return
-        os.startfile(d[0])
+        try:
+            if sys.platform == "win32":
+                os.startfile(d[0])
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", d[0]])
+            else:
+                subprocess.Popen(["xdg-open", d[0]])
+        except Exception as e:
+            messagebox.showerror("错误", "无法打开目录：{}".format(e))
 
     # ---------------- actions ----------------
     def _fetch_courses(self):
@@ -402,6 +438,7 @@ def main():
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except Exception:
             pass
+    seed_mac_banks()
     if "--selftest" in sys.argv:
         idx = sys.argv.index("--selftest")
         out = sys.argv[idx + 1] if len(sys.argv) > idx + 1 else "selftest.txt"

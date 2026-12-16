@@ -19,3 +19,9 @@ vendor/
 debug.log
 st.txt
 *.log
+
+# macOS 构建产物
+build-mac/
+dist-mac/
+.venv-mac/
+selftest.txt

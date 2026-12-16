@@ -1,0 +1,106 @@
+name: Build macOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'qmyz.spec'
+      - 'qmyz-macos.spec'
+      - 'build_mac.sh'
+      - '.github/workflows/build-macos.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15        # Apple Silicon (arm64)
+            arch: arm64
+          - runner: macos-15-intel  # Intel (x86_64)
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python 3.13 (python.org build, includes Tk)
+        run: |
+          curl -fsSL -o /tmp/python.pkg https://www.python.org/ftp/python/3.13.1/python-3.13.1-macos11.pkg
+          sudo installer -pkg /tmp/python.pkg -target /
+          PY=/Library/Frameworks/Python.framework/Versions/3.13/bin/python3
+          "$PY" --version
+          "$PY" -c "import tkinter; print('Tk', tkinter.TkVersion)"
+
+      - name: Build .app
+        env:
+          PYTHON: /Library/Frameworks/Python.framework/Versions/3.13/bin/python3
+        run: bash build_mac.sh
+
+      - name: Self-test (informational)
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import subprocess, pathlib
+          out = "selftest.txt"
+          try:
+              r = subprocess.run(["dist-mac/QMYZ.app/Contents/MacOS/QMYZ", "--selftest", out],
+                                 timeout=90, capture_output=True, text=True)
+              print("exit", r.returncode)
+              print(r.stdout[-2000:])
+              print(r.stderr[-2000:])
+          except subprocess.TimeoutExpired:
+              print("selftest timeout")
+          p = pathlib.Path(out)
+          if p.exists():
+              print(p.read_text(encoding="utf-8", errors="replace"))
+          PY
+
+      - name: Inspect bundle
+        run: |
+          file dist-mac/QMYZ.app/Contents/MacOS/QMYZ
+          codesign --verify --deep --strict --verbose=2 dist-mac/QMYZ.app || true
+          ls -la dist-mac/QMYZ.app/Contents/MacOS | head -20
+
+      - name: Zip .app
+        run: |
+          cd dist-mac
+          NAME="QMYZ-macOS-${{ matrix.arch }}"
+          ditto -c -k --sequesterRsrc --keepParent QMYZ.app "$NAME.zip"
+          shasum -a 256 "$NAME.zip" > "$NAME.zip.sha256"
+          ls -la "$NAME.zip" "$NAME.zip.sha256"
+          cat "$NAME.zip.sha256"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QMYZ-macOS-${{ matrix.arch }}
+          path: |
+            dist-mac/QMYZ-macOS-${{ matrix.arch }}.zip
+            dist-mac/QMYZ-macOS-${{ matrix.arch }}.zip.sha256
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish rolling macOS release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view macos-build -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create macos-build -R "$GITHUB_REPOSITORY" \
+              --prerelease \
+              --title "QMYZ macOS 构建（自动更新）" \
+              --notes-file docs/macos-release-notes.md
+          gh release edit macos-build -R "$GITHUB_REPOSITORY" --notes-file docs/macos-release-notes.md
+          gh release upload macos-build -R "$GITHUB_REPOSITORY" \
+            artifacts/QMYZ-macOS-*.zip artifacts/QMYZ-macOS-*.zip.sha256 --clobber
